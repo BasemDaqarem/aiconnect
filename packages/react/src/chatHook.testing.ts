@@ -1,7 +1,7 @@
-// The stand-ins of React's state and of `useAiConnect` that `useAiChat.ts`, `useKeptConversation.ts`, `cosignWatch.ts`
-// and the modules' `useModuleChat.ts` run on in the tests of the hooks, with the sessions and the connected page the
-// tests share. A test module, left out of the build: it loads the hooks once its stand-ins are in place, so a test
-// imports a hook from here.
+// The stand-ins of React's state, of `useAiConnect` and of `useModuleCopy` that `useAiChat.ts`,
+// `useKeptConversation.ts`, `cosignWatch.ts` and the modules' `useModuleChat.ts` with its `usePageNames.ts` run on in
+// the tests of the hooks, with the sessions and the connected page the tests share. A test module, left out of the
+// build: it loads the hooks once its stand-ins are in place, so a test imports a hook from here.
 
 import { registerHooks } from 'node:module';
 import type { AiConnect, ChatRequest, ChatResponse, ConnectionState, ProviderSession } from '@tensorpass/aiconnect';
@@ -59,10 +59,15 @@ export function useEffect(effect) {
 export const useLayoutEffect = useEffect;
 `;
 const providerStandIn = 'export function useAiConnect() { return globalThis.aiChatTestCells.context; }';
+// The modules' copy, in the language of the connected page's messages.
+const copyStandIn = `export function useModuleCopy() {
+  return { locale: 'en', moduleMessages: globalThis.aiChatTestCells.context.moduleMessages };
+}`;
 
 // The files whose React and provider the stand-ins replace.
 const HOOK_FILES = [
   '/useAiChat.ts', '/useKeptConversation.ts', '/cosignWatch.ts', '/modules/parts/useModuleChat.ts',
+  '/modules/parts/usePageNames.ts',
 ];
 
 registerHooks({
@@ -74,6 +79,9 @@ registerHooks({
       }
       if (specifier.endsWith('/AiConnectProvider.tsx')) {
         return { url: `data:text/javascript,${encodeURIComponent(providerStandIn)}`, shortCircuit: true };
+      }
+      if (specifier.endsWith('/ModuleCopyContext.ts')) {
+        return { url: `data:text/javascript,${encodeURIComponent(copyStandIn)}`, shortCircuit: true };
       }
     }
     return nextResolve(specifier, context);
