@@ -1,6 +1,6 @@
 // The tools of a module given the address of the site's MCP server (`mcp`), as a tool source that loads the MCP client
-// only once it needs it: at the first question, or when the page takes back a conversation that holds a call left
-// waiting for its result. A page whose visitor asks nothing, and that takes no such call back, never downloads the MCP
+// only once it needs it: at the first question, or when the page takes back a conversation that holds a call whose
+// task the tab recorded. A page whose visitor asks nothing, and that takes no such call back, never downloads the MCP
 // client and its schema library.
 
 import { hasMcpTask } from '@tensorpass/aiconnect';

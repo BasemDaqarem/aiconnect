@@ -120,21 +120,26 @@ test('a module given `mcp` reads the result of a task an earlier page started, a
   assert.equal(server.runs(), 1, 'the tool does not run again');
 });
 
-test('a module given `mcp` tells the model that a call the server runs as no task was interrupted', async (t) => {
-  const tab = openTab(t);
-  tab.set(KEY, leftRunning());
-  const server = modernTaskServer();
-  const url = await listening(server.http, t);
-  const next = session((request) => answer(request, 'I cannot tell whether it was built.'));
-  connect(next.session);
-  useRenderedModule(url);
-  await settle();
-  useRenderedModule(url);
-  await until(() => next.requests.length > 0);
-  assert.equal(next.requests.length, 1);
-  assert.match(toolResults(next.requests[0]).join(), /interrupted\. Its outcome is unknown/);
-  assert.equal(server.runs(), 0);
-});
+test('a module given `mcp` asks nothing as the page loads for an interrupted call the server ran as no task',
+  async (t) => {
+    const tab = openTab(t);
+    tab.set(KEY, leftRunning());
+    const server = modernTaskServer();
+    const url = await listening(server.http, t);
+    const next = session((request) => answer(request, 'I cannot tell whether it was built.'));
+    connect(next.session);
+    useRenderedModule(url);
+    await settle();
+    const page = useRenderedModule(url);
+    // Long enough for a page that continues the turn to load the MCP client, read the tools and ask the model.
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    assert.equal(next.requests.length, 0, 'the visitor asked nothing');
+    assert.equal(server.runs(), 0);
+    page.ask('Was it built?');
+    await until(() => next.requests.length > 0);
+    assert.equal(next.requests.length, 1);
+    assert.match(toolResults(next.requests[0]).join(), /interrupted\. Its outcome is unknown/);
+  });
 
 test('a question asked before the page connects reaches the model with a result for the call left waiting',
   async (t) => {
